@@ -1,0 +1,42 @@
+name: Bauen
+on:
+  push: { branches: [main] }
+  workflow_dispatch:
+permissions: { contents: write }
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.14' }
+      - run: gradle assembleRelease --no-daemon
+        working-directory: android
+      - run: cp android/app/build/outputs/apk/release/app-release.apk TonWahl.apk
+      - uses: actions/upload-artifact@v4
+        with: { name: apk, path: TonWahl.apk }
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: dotnet build windows -c Release -o out
+      - name: Selbsttest auf echtem Windows
+        shell: pwsh
+        run: |
+          $p = Start-Process out\TonWahl.exe -ArgumentList '--selftest','test.txt' -PassThru -Wait
+          Get-Content test.txt
+          exit $p.ExitCode
+      - uses: actions/upload-artifact@v4
+        with: { name: exe, path: out/TonWahl.exe }
+  release:
+    needs: [android, windows]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { merge-multiple: true }
+      - env: { GH_TOKEN: '${{ github.token }}', GH_REPO: '${{ github.repository }}' }
+        run: |
+          gh release view v1 >/dev/null 2>&1 || gh release create v1 --target ${{ github.sha }} --title "TonWahl" --notes "TonWahl.apk fürs Handy, TonWahl.exe für PC und Laptop."
+          gh release upload v1 TonWahl.apk TonWahl.exe --clobber

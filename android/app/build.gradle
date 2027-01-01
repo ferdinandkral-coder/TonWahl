@@ -1,0 +1,11 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'at.kral.tonwahl'
+    compileSdk 35
+    defaultConfig { applicationId 'at.kral.tonwahl'; minSdk 29; targetSdk 34; versionCode 1; versionName '1.0' }
+    // Fester Schlüssel, damit Updates ohne Deinstallieren gehen. Nur für den privaten Gebrauch.
+    signingConfigs { fix { storeFile file('tonwahl.jks'); storePassword 'tonwahl'; keyAlias 'tonwahl'; keyPassword 'tonwahl' } }
+    buildTypes { release { signingConfig signingConfigs.fix; minifyEnabled false } }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    lint { disable 'ExpiredTargetSdkVersion', 'OldTargetApi' }
+}
